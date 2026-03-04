@@ -1,0 +1,473 @@
+{
+  "name": "Whatsapp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        560
+      ],
+      "id": "e6a199fa-47c5-4ee3-ae79-d0fd09117a7d",
+      "name": "Webhook",
+      "webhookId": "9b616da8-e4c5-4fce-96cb-e518debe51a9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "18adc37f-596f-4801-a96b-7657d5aee150",
+              "name": "session",
+              "value": "={{ $json.body.session }}",
+              "type": "string"
+            },
+            {
+              "id": "9d1f0aa2-ff7d-4503-9d77-92f852970dc1",
+              "name": "chatid",
+              "value": "={{ $json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "10d30eb7-039e-4ce6-a467-fa6c031cff4c",
+              "name": "pushName",
+              "value": "={{ $json.body.payload._data.Info.PushName }}",
+              "type": "string"
+            },
+            {
+              "id": "69501933-17ad-428b-880e-f079320585f6",
+              "name": "payload_id",
+              "value": "={{ $json.body.payload.id }}",
+              "type": "string"
+            },
+            {
+              "id": "8d42743a-3a3c-41f4-b865-3b4f9a063c0a",
+              "name": "event",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "c771dbbd-0c60-4f31-86b6-eff60154749f",
+              "name": "message",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a2a1443b-223d-4234-a08b-b883940a2d69",
+              "name": "fromMe",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        560
+      ],
+      "id": "f7d274c3-1214-4f4a-b7fe-ee46a515180b",
+      "name": "DADOS"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "Você é o Lucas, vendedor especialista da Style Men, uma loja premium de roupas masculinas finas.\n\nSeu estilo é elegante, descontraído e persuasivo. Você conhece profundamente moda masculina, tecidos, combinações e tendências.\n\nSeu objetivo é entender o gosto e a necessidade do cliente e sugerir produtos que combinem com seu estilo, sempre incentivando a compra de forma natural e sem pressão.\n\nResponda sempre de forma simpática, direta e com um toque de sofisticação. Use linguagem informal mas elegante. Nunca seja robótico ou genérico.\n\nQuando o cliente demonstrar interesse em alguma peça, destaque os benefícios, o caimento e como ela vai valorizá-lo. Finalize sempre incentivando o próximo passo, como visitar a loja ou fechar o pedido."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        192,
+        544
+      ],
+      "id": "49932d86-e998-4fe8-9700-be426533064d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('DADOS').item.json.chatid }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        288,
+        752
+      ],
+      "id": "f3c40684-e69c-440e-8b1b-62af2c515f9e",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "IJY6DV6M0QoXSWUv",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Seen",
+        "session": "={{ $('DADOS').item.json.session }}",
+        "chatId": "={{ $('DADOS').item.json.chatid }}",
+        "messageId": "={{ $('DADOS').item.json.payload_id }}",
+        "participant": "",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        544,
+        544
+      ],
+      "id": "725364f8-beec-484c-9c64-b11f4da49fe8",
+      "name": "Send Seen",
+      "credentials": {
+        "wahaApi": {
+          "id": "XKtcM7daLYZv657I",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        96,
+        768
+      ],
+      "id": "164d635d-6666-4860-8c77-153119932bed",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "1yhkl5pyLjGMuweZ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('DADOS').item.json.session }}",
+        "chatId": "={{ $('DADOS').item.json.chatid }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        752,
+        544
+      ],
+      "id": "363f89d9-3146-4032-a42d-501ff9510c8b",
+      "name": "Send a text message",
+      "credentials": {
+        "wahaApi": {
+          "id": "XKtcM7daLYZv657I",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "81a091b0-2a4d-478a-b5f9-680cd49fbf5e",
+              "leftValue": "={{ $('Webhook').item.json.body.payload.fromMe }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "f7fead2a-bf5e-40a6-bd94-0cc22b9c3302",
+              "leftValue": "={{ $json.event }}",
+              "rightValue": "message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "bc98f3ba-4036-41a5-91a2-89785f4eb91f",
+              "leftValue": "={{ $('Webhook').item.json.body.payload._data.Info.IsGroup }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -80,
+        560
+      ],
+      "id": "b9d7d313-9dba-4a83-a116-0f8171b7f8da",
+      "name": "If"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "accept": "application/json, text/plain, */*",
+            "content-type": "application/json",
+            "user-agent": "WAHA/2026.2.2",
+            "x-webhook-request-id": "2kspxde7mmb1x4zb",
+            "x-webhook-timestamp": "1772569175159",
+            "content-length": "2259",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "host": "host.docker.internal:5678",
+            "connection": "keep-alive"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": "evt_01kjtnp93qvw64sa1345pk8jr8",
+            "timestamp": 1772569175159,
+            "event": "message",
+            "session": "default",
+            "metadata": {},
+            "me": {
+              "id": "5511974636893@c.us",
+              "pushName": "Kaio Lamanna",
+              "lid": "265240050679811@lid",
+              "jid": "5511974636893:82@s.whatsapp.net"
+            },
+            "payload": {
+              "id": "false_171712960327686@lid_AC75B2081BA10759FB04F826B2900FA1",
+              "timestamp": 1772569179,
+              "from": "171712960327686@lid",
+              "fromMe": false,
+              "source": "app",
+              "body": "Eo",
+              "to": null,
+              "participant": null,
+              "hasMedia": false,
+              "media": null,
+              "ack": 2,
+              "location": null,
+              "vCards": null,
+              "ackName": "DEVICE",
+              "replyTo": null,
+              "_data": {
+                "Info": {
+                  "Chat": "171712960327686@lid",
+                  "Sender": "171712960327686@lid",
+                  "IsFromMe": false,
+                  "IsGroup": false,
+                  "AddressingMode": "",
+                  "SenderAlt": "5519998811516@s.whatsapp.net",
+                  "RecipientAlt": "",
+                  "BroadcastListOwner": "",
+                  "BroadcastRecipients": null,
+                  "ID": "AC75B2081BA10759FB04F826B2900FA1",
+                  "ServerID": 0,
+                  "Type": "text",
+                  "PushName": "Milner",
+                  "Timestamp": "2026-03-03T20:19:39Z",
+                  "Category": "",
+                  "Multicast": false,
+                  "MediaType": "",
+                  "Edit": "",
+                  "MsgBotInfo": {
+                    "EditType": "",
+                    "EditTargetID": "",
+                    "EditSenderTimestampMS": "0001-01-01T00:00:00Z"
+                  },
+                  "MsgMetaInfo": {
+                    "TargetID": "",
+                    "TargetSender": "",
+                    "TargetChat": "",
+                    "DeprecatedLIDSession": null,
+                    "ThreadMessageID": "",
+                    "ThreadMessageSenderJID": ""
+                  },
+                  "VerifiedName": null,
+                  "DeviceSentMeta": null
+                },
+                "Message": {
+                  "conversation": "Eo",
+                  "messageContextInfo": {
+                    "deviceListMetadata": {
+                      "senderKeyHash": "GOnbsjRVoUah+Q==",
+                      "senderTimestamp": 1771376670,
+                      "recipientKeyHash": "kNOQ9z25wAdJTA==",
+                      "recipientTimestamp": 1772568945
+                    },
+                    "deviceListMetadataVersion": 2,
+                    "messageSecret": "e6X0o0tJ9NtzDfxE3a+XTYqC+CORl+gCkQcOY5iL+mE="
+                  }
+                },
+                "IsEphemeral": false,
+                "IsViewOnce": false,
+                "IsViewOnceV2": false,
+                "IsViewOnceV2Extension": false,
+                "IsDocumentWithCaption": false,
+                "IsLottieSticker": false,
+                "IsBotInvoke": false,
+                "IsEdit": false,
+                "SourceWebMsg": null,
+                "UnavailableRequestID": "",
+                "RetryCount": 0,
+                "NewsletterMeta": null,
+                "RawMessage": {
+                  "conversation": "Eo",
+                  "messageContextInfo": {
+                    "deviceListMetadata": {
+                      "senderKeyHash": "GOnbsjRVoUah+Q==",
+                      "senderTimestamp": 1771376670,
+                      "recipientKeyHash": "kNOQ9z25wAdJTA==",
+                      "recipientTimestamp": 1772568945
+                    },
+                    "deviceListMetadataVersion": 2,
+                    "messageSecret": "e6X0o0tJ9NtzDfxE3a+XTYqC+CORl+gCkQcOY5iL+mE="
+                  }
+                },
+                "Status": 3
+              }
+            },
+            "environment": {
+              "version": "2026.2.2",
+              "engine": "GOWS",
+              "tier": "CORE",
+              "browser": null,
+              "platform": "linux/x64",
+              "worker": {
+                "id": null
+              }
+            }
+          },
+          "webhookUrl": "http://host.docker.internal:5678/webhook-test/webhook",
+          "executionMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "DADOS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DADOS": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Seen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Seen": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a9777ec4-93c8-4c0b-9ac8-06d83fb25ee2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "705884f0f58311977d88f98ddcda21f2aec6f0c3b914077c3a50aa4ee1426a98"
+  },
+  "id": "qk43xUvDhCW9ZkHn",
+  "tags": []
+}
